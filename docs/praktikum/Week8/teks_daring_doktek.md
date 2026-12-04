@@ -1,8 +1,6 @@
 # Teks Daring Pengumpulan Dokumen Teknis Modul 8
 ## RESTful API dengan Route Handlers — Stealth Password Vault
 
-Salin teks di bawah ini ke kolom teks daring pengumpulan **Dokumen Teknis Modul 8** di e-learning:
-
 ---
 
 **Dokumen Teknis Modul 8 — RESTful API dengan Route Handlers**  
@@ -12,7 +10,7 @@ Salin teks di bawah ini ke kolom teks daring pengumpulan **Dokumen Teknis Modul 
 - **Dosen Pengampu:** Muhammad Fakhrul Safitra, S.Kom., M.Kom.  
 - **Produk:** Stealth Password Vault (`web-password-stealth-vault`)  
 - **Tautan Berkas Dokumen Teknis di GitHub:**  
-  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/praktikum/modul-08.md  
+  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/praktikum/Week8/modul-08.md
 - **Tautan Kontrak OpenAPI 3.1:**  
   https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/api/openapi.yaml  
 - **Branch Kerja & Pull Request:**  

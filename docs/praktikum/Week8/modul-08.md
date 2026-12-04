@@ -220,10 +220,8 @@ allow: DELETE, GET, HEAD, OPTIONS, PATCH
 ```
 
 ### Tangkapan Layar Koleksi Bruno & Pratinjau OpenAPI
-> *(Catatan: Tempatkan tangkapan layar Anda pada folder `docs/praktikum/Week8/` lalu pastikan nama berkas sesuai panduan pengisian di bawah ini.)*
-- Koleksi Bruno telah disiapkan di [`docs/api/bruno/`](../api/bruno/) berisi 6 skenario berasersi (`res.status`).
-- ![Hasil Runner Koleksi Bruno Modul 8](Week8/bruno-runner.png)
-- ![Pratinjau Dokumentasi Redoc docs/api/index.html](Week8/redoc-preview.png)
+> *(tangkapan layar pada folder `docs/praktikum/Week8/` )*
+![bruno](image.png)
 
 ---
 
