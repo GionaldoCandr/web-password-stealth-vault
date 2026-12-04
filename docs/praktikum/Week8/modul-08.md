@@ -11,7 +11,7 @@
 
 ## 1. Daftar Endpoint
 
-Produk **Stealth Password Vault** mengekspos **7 operasi endpoint RESTful API** di bawah prefix berversi `/api/v1` yang melayani dua entitas relasional PostgreSQL (`VaultCredential` sebagai entitas induk dan `AuditLog` sebagai entitas anak 1:N). Kebutuhan produk dirujuk ke [`docs/kebutuhan.md`](../kebutuhan.md) (selaras dengan `MATRIKS_KETERLACAKAN.md`):
+Produk **Stealth Password Vault** mengekspos **7 operasi endpoint RESTful API** di bawah prefix berversi `/api/v1` yang melayani dua entitas relasional PostgreSQL (`VaultCredential` sebagai entitas induk dan `AuditLog` sebagai entitas anak 1:N). Kebutuhan produk dirujuk ke [`docs/kebutuhan.md`](../../kebutuhan.md) (selaras dengan `MATRIKS_KETERLACAKAN.md`):
 
 | No | Metode | Path (di bawah `/api/v1`) | Kebutuhan (`docs/kebutuhan.md`) | Kode Status yang Mungkin | Deskripsi Ringkas |
 | :---: | :---: | :--- | :---: | :--- | :--- |
@@ -50,7 +50,7 @@ src/
         └── problem.ts                           # Helper RFC 9457, bacaJson, bacaId, & pembungkus 500
 ```
 
-Isi berkas [`src/lib/api/problem.ts`](../../src/lib/api/problem.ts) mengimplementasikan empat fungsi inti plus pembungkus opsional `denganPenangananGalat()`:
+Isi berkas [`src/lib/api/problem.ts`](../../../src/lib/api/problem.ts) mengimplementasikan empat fungsi inti plus pembungkus opsional `denganPenangananGalat()`:
 - **`problem(status, title, extra)`**: Mengembalikan `Response.json({ type: "about:blank", title, status, ...extra }, { status, headers: { "Content-Type": "application/problem+json" } })`.
 - **`galatValidasi(error)`**: Mengekstrak pesan per field via `z.flattenError(error)` dan merespons dengan `422 Unprocessable Content`.
 - **`bacaJson(request)`**: Membaca payload `request.json()` secara aman dalam `try-catch`; mengembalikan `{ ok: false, res }` berupa `400 Bad Request` apabila body bukan JSON valid.
@@ -131,9 +131,9 @@ content-type: application/problem+json
 
 ## 4. Spesifikasi OpenAPI
 
-- **Berkas Kontrak OpenAPI 3.1.0:** [`docs/api/openapi.yaml`](../api/openapi.yaml)
-- **Konfigurasi Linter Redocly:** [`redocly.yaml`](../../redocly.yaml)
-- **Bundel Dokumentasi HTML Interaktif:** [`docs/api/index.html`](../api/index.html) (299 KiB)
+- **Berkas Kontrak OpenAPI 3.1.0:** [`docs/api/openapi.yaml`](../../api/openapi.yaml)
+- **Konfigurasi Linter Redocly:** [`redocly.yaml`](../../../redocly.yaml)
+- **Bundel Dokumentasi HTML Interaktif:** [`docs/api/index.html`](../../api/index.html) (299 KiB)
 
 ### Keluaran `npx @redocly/cli lint docs/api/openapi.yaml`
 ```text
@@ -162,7 +162,7 @@ Prerendering docs
 
 ## 5. Hasil Pengujian Manual
 
-Pengujian langsung dilakukan terhadap server produksi Next.js 16.4.6 yang terhubung ke basis data PostgreSQL lokal melalui `curl.exe -i` serta koleksi Bruno di [`docs/api/bruno/`](../api/bruno/).
+Pengujian langsung dilakukan terhadap server produksi Next.js 16.4.6 yang terhubung ke basis data PostgreSQL lokal melalui `curl.exe -i` serta koleksi Bruno di [`docs/api/bruno/`](../../api/bruno/).
 
 ### Tabel 19 Kasus Uji Manual (`curl.exe -i`)
 

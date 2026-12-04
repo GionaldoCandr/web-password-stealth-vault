@@ -8,7 +8,7 @@ Salin seluruh teks di bawah garis pembatas ke kolom teks daring pengumpulan **Tu
 - **Nama / NIM:** Gionaldo Chandrawansah / 105224031  
 - **Produk:** Stealth Password Vault (`web-password-stealth-vault`)  
 - **Repositori:** https://github.com/GionaldoCandr/web-password-stealth-vault  
-- **Tautan Berkas:** https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/praktikum/Week8/tugas-pendahuluan.md  
+- **Tautan Berkas:** https://github.com/GionaldoCandr/web-password-stealth-vault/blob/main/docs/praktikum/Week8/tugas-pendahuluan.md  
 
 ### 1. Tabel Endpoint Produk (`/api/v1`)
 | No | Metode | Path | Kebutuhan (`docs/kebutuhan.md`) | Semua Kode Status yang Mungkin |

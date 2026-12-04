@@ -10,9 +10,9 @@
 - **Dosen Pengampu:** Muhammad Fakhrul Safitra, S.Kom., M.Kom.  
 - **Produk:** Stealth Password Vault (`web-password-stealth-vault`)  
 - **Tautan Berkas Dokumen Teknis di GitHub:**  
-  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/praktikum/Week8/modul-08.md
+  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/main/docs/praktikum/Week8/modul-08.md  
 - **Tautan Kontrak OpenAPI 3.1:**  
-  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/praktikum/modul-08/docs/api/openapi.yaml  
+  https://github.com/GionaldoCandr/web-password-stealth-vault/blob/main/docs/api/openapi.yaml  
 - **Branch Kerja & Pull Request:**  
   `praktikum/modul-08` $\rightarrow$ `main` di https://github.com/GionaldoCandr/web-password-stealth-vault  
 
