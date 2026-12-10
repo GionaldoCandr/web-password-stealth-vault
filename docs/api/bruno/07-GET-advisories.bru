@@ -1,0 +1,17 @@
+meta {
+  name: 07 - GET Security Advisories Eksternal (200 / 503)
+  type: http
+  seq: 7
+}
+
+get {
+  url: http://localhost:3000/api/v1/advisories
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.headers['cache-control']: contains no-store
+  res.body.advisories: isArray
+}

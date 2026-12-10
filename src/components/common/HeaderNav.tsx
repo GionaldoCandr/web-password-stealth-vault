@@ -110,6 +110,20 @@ export const HeaderNav: React.FC = () => {
           }`}>v0.2</span>
         </Link>
 
+        {/* Modul 9: Katalog Layanan Bercache & Threat Advisory */}
+        <Link
+          href="/katalog"
+          className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 h-8.5 rounded-lg text-xs font-semibold transition shadow-sm shrink-0 ${
+            isLight
+              ? 'bg-indigo-100/90 hover:bg-indigo-200/90 text-indigo-800 border border-indigo-300'
+              : 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+          }`}
+          title="Buka Katalog Layanan Publik (Cache Components) & Threat Advisory Feed"
+        >
+          <Layers className="w-3.5 h-3.5" />
+          <span>Katalog</span>
+        </Link>
+
         {/* Live RAM Badge Indicator */}
         <div
           className={`hidden xl:flex items-center gap-1.5 px-3 h-8.5 rounded-xl border text-[11px] font-mono shrink-0 ${

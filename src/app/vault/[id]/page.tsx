@@ -1,5 +1,6 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { FormEditCredential } from "./FormEditCredential";
@@ -21,28 +22,12 @@ import {
   Globe
 } from "lucide-react";
 
-export const dynamic = "force-dynamic";
-
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps) {
-  const { id } = await params;
-  const numId = parseInt(id, 10);
-  if (isNaN(numId)) {
-    return { title: "Kredensial Tidak Ditemukan" };
-  }
-  const credential = await prisma.vaultCredential.findUnique({
-    where: { id: numId },
-    select: { service: true },
-  });
-  return {
-    title: credential ? `Detail: ${credential.service} - Stealth Vault` : "Kredensial Tidak Ditemukan",
-  };
-}
-
-export default async function DetailCredentialPage({ params }: PageProps) {
+async function DetailCredentialContent({ params }: PageProps) {
+  await connection();
   const { id } = await params;
   const numId = parseInt(id, 10);
 
@@ -253,5 +238,25 @@ export default async function DetailCredentialPage({ params }: PageProps) {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function DetailCredentialPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#0c1427] p-8" aria-busy="true">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="h-14 rounded-2xl bg-slate-800/70 animate-pulse" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-7 h-80 rounded-2xl bg-slate-800/60 animate-pulse" />
+              <div className="lg:col-span-5 h-80 rounded-2xl bg-slate-800/60 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <DetailCredentialContent params={params} />
+    </Suspense>
   );
 }

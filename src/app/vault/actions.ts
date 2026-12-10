@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { skemaVaultCredential, skemaAuditLog } from "@/lib/skema";
@@ -61,6 +61,7 @@ export async function tambahCredential(
     };
   }
 
+  updateTag("vault-catalog");
   revalidatePath("/vault");
   return {
     sukses: true,
@@ -122,6 +123,7 @@ export async function ubahCredential(
     throw error;
   }
 
+  updateTag("vault-catalog");
   revalidatePath("/vault");
   revalidatePath(`/vault/${id}`);
   return {
@@ -146,6 +148,7 @@ export async function hapusCredential(id: number) {
     throw error; // Diteruskan ke error.tsx
   }
 
+  updateTag("vault-catalog");
   revalidatePath("/vault");
   // Pemanggilan redirect() WAJIB di luar blok try-catch agar eksepsi NEXT_REDIRECT tidak tertelan
   redirect("/vault");

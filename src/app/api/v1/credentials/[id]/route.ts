@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -55,6 +56,7 @@ export const PATCH = denganPenangananGalat(
         where: { id },
         data: hasil.data,
       });
+      revalidateTag("vault-catalog", "max");
       return Response.json(credential);
     } catch (e) {
       if (rekamanTidakAda(e)) return tidakAda(id);
@@ -93,6 +95,7 @@ export const DELETE = denganPenangananGalat(
       throw e;
     }
 
+    revalidateTag("vault-catalog", "max");
     return new Response(null, { status: 204 });
   }
 );

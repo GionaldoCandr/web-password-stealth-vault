@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +54,8 @@ export const POST = denganPenangananGalat(async (request: Request) => {
     const credential = await prisma.vaultCredential.create({
       data: hasil.data,
     });
+
+    revalidateTag("vault-catalog", "max");
 
     return Response.json(credential, {
       status: 201,

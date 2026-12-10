@@ -18,6 +18,8 @@ tags:
     description: Pengelolaan kredensial terenkripsi (VaultCredential)
   - name: AuditLogs
     description: Pengelolaan riwayat jejak audit perangkat berelasi 1:N (AuditLog)
+  - name: Advisories
+    description: Pemantauan peringatan kerentanan global dari layanan eksternal (GitHub Security Advisories)
 paths:
   /credentials:
     get:
@@ -207,6 +209,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
+  /advisories:
+    get:
+      tags: [Advisories]
+      summary: Daftar peringatan kerentanan keamanan global terkini
+      description: Mengonsumsi GitHub Global Security Advisories API dari server dengan batas waktu 3 detik dan fallback RFC 9457 saat layanan eksternal gagal.
+      operationId: ambilSecurityAdvisory
+      parameters:
+        - name: batas
+          in: query
+          description: Jumlah advisory yang diambil (1–10, bawaan 3).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 3
+      responses:
+        "200":
+          description: Daftar peringatan keamanan berhasil diambil dari layanan eksternal
+          headers:
+            Cache-Control:
+              description: Mencegah peramban dan proxy menyimpan feed eksternal yang dinamis
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HasilAdvisory"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     IdCredential:
@@ -366,6 +400,46 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AuditLog"
+    ItemAdvisory:
+      type: object
+      required: [ghsaId, cveId, summary, severity, publishedAt, htmlUrl]
+      properties:
+        ghsaId:
+          type: string
+          example: GHSA-c35g-x539-955v
+        cveId:
+          type: ["string", "null"]
+          example: CVE-2026-133298
+        summary:
+          type: string
+          example: Security Advisory example vulnerability summary
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+          example: high
+        publishedAt:
+          type: string
+          format: date-time
+          example: "2026-12-10T01:48:27Z"
+        htmlUrl:
+          type: string
+          format: uri
+          example: https://github.com/advisories/GHSA-c35g-x539-955v
+    HasilAdvisory:
+      type: object
+      required: [advisories, sumber, diambilPada]
+      properties:
+        advisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemAdvisory"
+        sumber:
+          type: string
+          example: GitHub Global Security Advisories
+        diambilPada:
+          type: string
+          format: date-time
+          example: "2026-12-10T15:00:00.000Z"
     Problem:
       type: object
       required: [type, title, status]
