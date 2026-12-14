@@ -70,13 +70,21 @@ export default async function HalamanKatalog() {
           </div>
         </div>
 
-        <Link
-          href="/vault"
-          className="px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center gap-1.5 transition"
-        >
-          <Database className="w-3.5 h-3.5" />
-          <span>Kelola Brankas (/vault)</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/masuk"
+            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition"
+          >
+            Masuk
+          </Link>
+          <Link
+            href="/vault"
+            className="px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>Kelola Brankas (/vault)</span>
+          </Link>
+        </div>
       </header>
 
       <main id="konten" className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">

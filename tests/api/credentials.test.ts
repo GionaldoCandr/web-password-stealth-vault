@@ -1,16 +1,22 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
   updateTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
+import { ambilSesi } from "@/lib/dal";
 import { GET, POST } from "@/app/api/v1/credentials/route";
 import { prisma } from "@/lib/prisma";
+import { A, bersihkanDataUji } from "../data-uji";
 
 const BASE_URL = "http://localhost/api/v1/credentials";
 const buatReqGet = (query = "") => new NextRequest(`${BASE_URL}${query}`);
@@ -33,8 +39,8 @@ const kredensialBaru = {
 };
 
 beforeEach(async () => {
-  await prisma.auditLog.deleteMany();
-  await prisma.vaultCredential.deleteMany();
+  vi.mocked(ambilSesi).mockResolvedValue(A);
+  await bersihkanDataUji();
   await prisma.vaultCredential.createMany({
     data: [
       {
@@ -44,6 +50,7 @@ beforeEach(async () => {
         encryptedSecret: "U2FsdGVkX19SeedWorkCipher123=",
         isActive: true,
         notes: "Data uji sintetis kategori work",
+        pemilikId: A.id,
       },
       {
         service: "portal.campus-test.edu",
@@ -52,6 +59,7 @@ beforeEach(async () => {
         encryptedSecret: "U2FsdGVkX19SeedCampusCipher456=",
         isActive: true,
         notes: "Data uji sintetis kategori campus",
+        pemilikId: A.id,
       },
     ],
   });

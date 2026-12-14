@@ -124,6 +124,19 @@ export const HeaderNav: React.FC = () => {
           <span>Katalog</span>
         </Link>
 
+        {/* Modul 10: Autentikasi Sesi Better Auth */}
+        <Link
+          href="/masuk"
+          className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 h-8.5 rounded-lg text-xs font-semibold transition shadow-sm shrink-0 ${
+            isLight
+              ? 'bg-emerald-100/90 hover:bg-emerald-200/90 text-emerald-800 border border-emerald-300'
+              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+          }`}
+          title="Masuk atau Daftar Akun Brankas (Better Auth)"
+        >
+          <span>Masuk</span>
+        </Link>
+
         {/* Live RAM Badge Indicator */}
         <div
           className={`hidden xl:flex items-center gap-1.5 px-3 h-8.5 rounded-xl border text-[11px] font-mono shrink-0 ${

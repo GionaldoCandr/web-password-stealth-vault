@@ -2,9 +2,19 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { skemaVaultCredential, skemaAuditLog } from "@/lib/skema";
+import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
+import {
+  buatAuditLogMilik,
+  buatCredentialMilik,
+  detailCredentialMilik,
+  hapusAuditLogMilik,
+  hapusCredentialTransaksionalMilik,
+  ubahCredentialMilik,
+} from "@/lib/layanan/credential";
+import { skemaAuditLog, skemaId, skemaVaultCredential } from "@/lib/skema";
 
 export type StatusAksi = {
   sukses?: boolean;
@@ -13,12 +23,20 @@ export type StatusAksi = {
 };
 
 // =========================================================================
-// 1. CREATE: Tambah Kredensial Baru (VaultCredential)
+// 1. CREATE: Tambah Kredensial Baru (sesi -> izin -> validasi -> pemilikId dari sesi)
 // =========================================================================
 export async function tambahCredential(
   _prevState: StatusAksi,
   formData: FormData
 ): Promise<StatusAksi> {
+  const p = await ambilSesi();
+  if (!p) {
+    return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
+  }
+  if (!boleh(p, "credential:buat")) {
+    return { sukses: false, pesan: "Akses ditolak." };
+  }
+
   const dataMentah = {
     service: formData.get("service"),
     category: formData.get("category"),
@@ -29,7 +47,6 @@ export async function tambahCredential(
   };
 
   const validasi = skemaVaultCredential.safeParse(dataMentah);
-
   if (!validasi.success) {
     return {
       sukses: false,
@@ -39,20 +56,16 @@ export async function tambahCredential(
   }
 
   try {
-    await prisma.vaultCredential.create({
-      data: validasi.data,
-    });
+    await buatCredentialMilik(p, validasi.data);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") {
-        return {
-          sukses: false,
-          pesan: "Nama layanan sudah terdaftar dalam brankas.",
-          galat: {
-            service: ["Nama layanan (service) ini sudah digunakan. Gunakan domain yang berbeda."],
-          },
-        };
-      }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return {
+        sukses: false,
+        pesan: "Nama layanan sudah terdaftar dalam brankas.",
+        galat: {
+          service: ["Nama layanan (service) ini sudah digunakan. Gunakan domain yang berbeda."],
+        },
+      };
     }
     console.error("Galat tak terduga saat menambah kredensial:", error);
     return {
@@ -70,13 +83,23 @@ export async function tambahCredential(
 }
 
 // =========================================================================
-// 2. UPDATE: Ubah Kredensial yang Ada (VaultCredential)
+// 2. UPDATE: Ubah Kredensial (sesi -> validasi -> mutasi berfilter pemilik)
 // =========================================================================
 export async function ubahCredential(
   id: number,
   _prevState: StatusAksi,
   formData: FormData
 ): Promise<StatusAksi> {
+  const p = await ambilSesi();
+  if (!p) {
+    return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
+  }
+
+  const validId = skemaId.safeParse(id);
+  if (!validId.success) {
+    return { sukses: false, pesan: "ID kredensial tidak valid." };
+  }
+
   const dataMentah = {
     service: formData.get("service"),
     category: formData.get("category"),
@@ -87,7 +110,6 @@ export async function ubahCredential(
   };
 
   const validasi = skemaVaultCredential.safeParse(dataMentah);
-
   if (!validasi.success) {
     return {
       sukses: false,
@@ -97,27 +119,22 @@ export async function ubahCredential(
   }
 
   try {
-    await prisma.vaultCredential.update({
-      where: { id },
-      data: validasi.data,
-    });
+    const diperbarui = await ubahCredentialMilik(p, validId.data, validasi.data);
+    if (!diperbarui) {
+      return {
+        sukses: false,
+        pesan: "Kredensial tidak ditemukan.",
+      };
+    }
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") {
-        return {
-          sukses: false,
-          pesan: "Nama layanan sudah digunakan oleh kredensial lain.",
-          galat: {
-            service: ["Nama layanan (service) ini bentrok dengan akun lain."],
-          },
-        };
-      }
-      if (error.code === "P2025") {
-        return {
-          sukses: false,
-          pesan: "Kredensial tidak ditemukan atau telah dihapus dari basis data.",
-        };
-      }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return {
+        sukses: false,
+        pesan: "Nama layanan sudah digunakan oleh kredensial lain.",
+        galat: {
+          service: ["Nama layanan (service) ini bentrok dengan akun lain."],
+        },
+      };
     }
     console.error("Galat tak terduga saat memperbarui kredensial:", error);
     throw error;
@@ -125,7 +142,7 @@ export async function ubahCredential(
 
   updateTag("vault-catalog");
   revalidatePath("/vault");
-  revalidatePath(`/vault/${id}`);
+  revalidatePath(`/vault/${validId.data}`);
   return {
     sukses: true,
     pesan: "Perubahan kredensial berhasil disimpan.",
@@ -133,35 +150,59 @@ export async function ubahCredential(
 }
 
 // =========================================================================
-// 3. DELETE: Hapus Kredensial & Relasi AuditLog (Transaksi Atomik)
+// 3. DELETE: Hapus Kredensial & Relasi AuditLog (sesi -> validasi -> kepemilikan)
 // =========================================================================
-export async function hapusCredential(id: number) {
-  try {
-    // Menghapus data anak (AuditLog) dan data induk (VaultCredential)
-    // dalam satu kesatuan transaksi atomik berantai (memenuhi onDelete: Restrict)
-    await prisma.$transaction([
-      prisma.auditLog.deleteMany({ where: { credentialId: id } }),
-      prisma.vaultCredential.delete({ where: { id } }),
-    ]);
-  } catch (error) {
-    console.error("Galat saat transaksi penghapusan kredensial:", error);
-    throw error; // Diteruskan ke error.tsx
+export async function hapusCredential(
+  _prevState: StatusAksi,
+  formData: FormData
+): Promise<StatusAksi> {
+  const p = await ambilSesi();
+  if (!p) {
+    return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
+  }
+
+  const validId = skemaId.safeParse(formData.get("id"));
+  if (!validId.success) {
+    return { sukses: false, pesan: "ID kredensial tidak valid." };
+  }
+
+  const terhapus = await hapusCredentialTransaksionalMilik(p, validId.data);
+  if (!terhapus) {
+    return { sukses: false, pesan: "Kredensial tidak ditemukan." };
   }
 
   updateTag("vault-catalog");
   revalidatePath("/vault");
-  // Pemanggilan redirect() WAJIB di luar blok try-catch agar eksepsi NEXT_REDIRECT tidak tertelan
-  redirect("/vault");
+
+  const redirectTo = formData.get("redirectTo");
+  if (typeof redirectTo === "string" && redirectTo === "/vault") {
+    redirect("/vault");
+  }
+
+  return { sukses: true, pesan: "Kredensial dihapus." };
 }
 
 // =========================================================================
-// 4. CREATE: Tambah Rekam Jejak Audit (AuditLog)
+// 4. CREATE: Tambah Rekam Jejak Audit (AuditLog) — Wajib Pemilik Induk
 // =========================================================================
 export async function tambahAuditLog(
   credentialId: number,
   _prevState: StatusAksi,
   formData: FormData
 ): Promise<StatusAksi> {
+  const p = await ambilSesi();
+  if (!p) {
+    return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
+  }
+  if (!boleh(p, "audit-log:buat-milik")) {
+    return { sukses: false, pesan: "Akses ditolak." };
+  }
+
+  const validId = skemaId.safeParse(credentialId);
+  if (!validId.success) {
+    return { sukses: false, pesan: "ID kredensial tidak valid." };
+  }
+
   const dataMentah = {
     deviceId: formData.get("deviceId"),
     action: formData.get("action"),
@@ -170,7 +211,6 @@ export async function tambahAuditLog(
   };
 
   const validasi = skemaAuditLog.safeParse(dataMentah);
-
   if (!validasi.success) {
     return {
       sukses: false,
@@ -179,33 +219,25 @@ export async function tambahAuditLog(
     };
   }
 
+  const induk = await detailCredentialMilik(p, validId.data);
+  if (!induk) {
+    return {
+      sukses: false,
+      pesan: "Kredensial induk tidak ditemukan.",
+    };
+  }
+
   try {
-    await prisma.auditLog.create({
-      data: {
-        credentialId,
-        deviceId: validasi.data.deviceId,
-        action: validasi.data.action,
-        securityRate: validasi.data.securityRate,
-        details: validasi.data.details,
-      },
-    });
+    await buatAuditLogMilik(p, validId.data, validasi.data);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") {
-        return {
-          sukses: false,
-          pesan: "Perangkat ini sudah mencatat log audit pada kredensial ini.",
-          galat: {
-            deviceId: ["Perangkat ini sudah memiliki catatan status audit aktif."],
-          },
-        };
-      }
-      if (error.code === "P2003") {
-        return {
-          sukses: false,
-          pesan: "Kredensial induk tidak ditemukan di basis data.",
-        };
-      }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return {
+        sukses: false,
+        pesan: "Perangkat ini sudah mencatat log audit pada kredensial ini.",
+        galat: {
+          deviceId: ["Perangkat ini sudah memiliki catatan status audit aktif."],
+        },
+      };
     }
     console.error("Galat tak terduga saat menambah log audit:", error);
     return {
@@ -214,7 +246,7 @@ export async function tambahAuditLog(
     };
   }
 
-  revalidatePath(`/vault/${credentialId}`);
+  revalidatePath(`/vault/${validId.data}`);
   return {
     sukses: true,
     pesan: "Rekam jejak audit baru berhasil dicatat ke PostgreSQL.",
@@ -222,18 +254,24 @@ export async function tambahAuditLog(
 }
 
 // =========================================================================
-// 5. DELETE: Hapus Log Audit Spesifik (AuditLog)
+// 5. DELETE: Hapus Log Audit Spesifik (AuditLog) — Wajib Pemilik Induk
 // =========================================================================
+const skemaHapusAudit = z.object({
+  id: skemaId,
+  credentialId: skemaId,
+});
+
 export async function hapusAuditLog(id: number, credentialId: number) {
-  try {
-    await prisma.auditLog.delete({
-      where: { id },
-    });
-  } catch (error) {
-    console.error("Galat saat menghapus log audit:", error);
-    throw error;
+  const p = await ambilSesi();
+  if (!p) {
+    return;
   }
 
-  revalidatePath(`/vault/${credentialId}`);
-}
+  const parsed = skemaHapusAudit.safeParse({ id, credentialId });
+  if (!parsed.success) {
+    return;
+  }
 
+  await hapusAuditLogMilik(p, parsed.data.id, parsed.data.credentialId);
+  revalidatePath(`/vault/${parsed.data.credentialId}`);
+}

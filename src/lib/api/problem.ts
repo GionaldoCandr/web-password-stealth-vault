@@ -18,6 +18,20 @@ export function problem(
 }
 
 /**
+ * Mengembalikan respons standar 401 Unauthorized (belum terautentikasi / sesi tidak sah).
+ */
+export function belumMasuk(detail = "Silakan masuk terlebih dahulu.") {
+  return problem(401, "Unauthorized", { detail });
+}
+
+/**
+ * Mengembalikan respons standar 403 Forbidden (terautentikasi tetapi peran tidak berwenang).
+ */
+export function ditolak(detail = "Peran Anda tidak memiliki izin ini.") {
+  return problem(403, "Forbidden", { detail });
+}
+
+/**
  * Mengonversi kegagalan validasi Zod 4 menjadi respons 422 Unprocessable Content
  * berformat Problem Details lengkap dengan daftar kesalahan per field.
  */
@@ -74,6 +88,15 @@ export function denganPenangananGalat<
     try {
       return await handler(request, ...args);
     } catch (error) {
+      // Jangan telan sinyal prerender Next.js 16 Cache Components
+      if (
+        error &&
+        typeof error === "object" &&
+        "digest" in error &&
+        (error as { digest?: unknown }).digest === "HANGING_PROMISE_REJECTION"
+      ) {
+        throw error;
+      }
       let pathname = "/";
       try {
         pathname = new URL(request.url).pathname;

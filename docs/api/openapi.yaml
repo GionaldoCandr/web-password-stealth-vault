@@ -1,18 +1,20 @@
 openapi: 3.1.0
 info:
   title: Stealth Password Vault API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     RESTful API untuk produk Stealth Password Vault (Manajemen Kredensial Terenkripsi
-    dan Jejak Audit Keamanan Perangkat). Seluruh respons galat mengikuti standar
-    Problem Details RFC 9457 (application/problem+json).
+    dan Jejak Audit Keamanan Perangkat). Seluruh endpoint privat dilindungi autentikasi
+    sesi Better Auth, RBAC, dan filter kepemilikan pemilikId. Seluruh respons galat mengikuti
+    standar Problem Details RFC 9457 (application/problem+json).
   license:
     name: MIT
     identifier: MIT
 servers:
   - url: http://localhost:3000/api/v1
     description: Server pengembangan lokal Next.js
-security: [] # API Modul 8 belum memakai autentikasi; autentikasi session/RBAC dipasang pada Modul 10
+security:
+  - cookieAuth: []
 tags:
   - name: Credentials
     description: Pengelolaan kredensial terenkripsi (VaultCredential)
@@ -20,6 +22,8 @@ tags:
     description: Pengelolaan riwayat jejak audit perangkat berelasi 1:N (AuditLog)
   - name: Advisories
     description: Pemantauan peringatan kerentanan global dari layanan eksternal (GitHub Security Advisories)
+  - name: Pengguna
+    description: Pengelolaan akun pengguna (khusus peran ADMIN)
 paths:
   /credentials:
     get:
@@ -57,6 +61,8 @@ paths:
                 $ref: "#/components/schemas/HalamanCredential"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
     post:
@@ -84,6 +90,10 @@ paths:
                 $ref: "#/components/schemas/Credential"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
         "422":
@@ -106,6 +116,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Credential"
         "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
@@ -131,6 +143,8 @@ paths:
                 $ref: "#/components/schemas/Credential"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
         "409":
@@ -148,6 +162,8 @@ paths:
         "204":
           description: Kredensial berhasil dihapus tanpa body respons
         "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
@@ -171,6 +187,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DaftarAuditLog"
         "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
@@ -201,6 +219,10 @@ paths:
                 $ref: "#/components/schemas/AuditLog"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
         "409":
@@ -209,9 +231,29 @@ paths:
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
+  /pengguna:
+    get:
+      tags: [Pengguna]
+      summary: Daftar akun pengguna terdaftar (ADMIN)
+      description: Mengambil daftar pengguna dengan DTO minimal tanpa sandi atau token sesi. Memerlukan peran ADMIN (pengguna:lihat).
+      operationId: daftarPengguna
+      responses:
+        "200":
+          description: Daftar akun pengguna tersedia bagi ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaftarPengguna"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
   /advisories:
     get:
       tags: [Advisories]
+      security: [] # Endpoint katalog threat advisory bersifat publik (katalog:lihat)
       summary: Daftar peringatan kerentanan keamanan global terkini
       description: Mengonsumsi GitHub Global Security Advisories API dari server dengan batas waktu 3 detik dan fallback RFC 9457 saat layanan eksternal gagal.
       operationId: ambilSecurityAdvisory
@@ -242,6 +284,12 @@ paths:
         "503":
           $ref: "#/components/responses/Problem"
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: Cookie sesi httpOnly yang dikelola oleh Better Auth 1.x
   parameters:
     IdCredential:
       name: id
@@ -337,6 +385,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        pemilikId:
+          type: ["string", "null"]
     HalamanCredential:
       type: object
       required: [data, meta]
@@ -400,6 +450,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AuditLog"
+    PenggunaRingkas:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: ["string", "null"]
+          enum: [PENGGUNA, ADMIN, null]
+        createdAt:
+          type: string
+          format: date-time
+    DaftarPengguna:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PenggunaRingkas"
     ItemAdvisory:
       type: object
       required: [ghsaId, cveId, summary, severity, publishedAt, htmlUrl]

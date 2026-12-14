@@ -2,10 +2,17 @@ import type { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
+import {
+  buatCredentialMilik,
+  daftarCredentialPaginasi,
+} from "@/lib/layanan/credential";
 import {
   bacaJson,
+  belumMasuk,
   denganPenangananGalat,
+  ditolak,
   galatValidasi,
   problem,
 } from "@/lib/api/problem";
@@ -13,6 +20,9 @@ import { skemaCredentialBaru, skemaKueriCredential } from "@/lib/skema";
 
 // GET /api/v1/credentials?halaman=1&batas=10&kategori=work
 export const GET = denganPenangananGalat(async (request: NextRequest) => {
+  const p = await ambilSesi();
+  if (!p) return belumMasuk();
+
   const kueri = skemaKueriCredential.safeParse(
     Object.fromEntries(request.nextUrl.searchParams)
   );
@@ -23,18 +33,8 @@ export const GET = denganPenangananGalat(async (request: NextRequest) => {
     });
   }
 
-  const { halaman, batas, kategori } = kueri.data;
-  const where = kategori ? { category: kategori } : {};
-
-  const [data, total] = await prisma.$transaction([
-    prisma.vaultCredential.findMany({
-      where,
-      orderBy: { id: "asc" },
-      skip: (halaman - 1) * batas,
-      take: batas,
-    }),
-    prisma.vaultCredential.count({ where }),
-  ]);
+  const { halaman, batas } = kueri.data;
+  const { data, total } = await daftarCredentialPaginasi(p, kueri.data);
 
   return Response.json({
     data,
@@ -44,6 +44,10 @@ export const GET = denganPenangananGalat(async (request: NextRequest) => {
 
 // POST /api/v1/credentials
 export const POST = denganPenangananGalat(async (request: Request) => {
+  const p = await ambilSesi();
+  if (!p) return belumMasuk();
+  if (!boleh(p, "credential:buat")) return ditolak();
+
   const body = await bacaJson(request);
   if (!body.ok) return body.res; // 400: body bukan JSON valid
 
@@ -51,9 +55,7 @@ export const POST = denganPenangananGalat(async (request: Request) => {
   if (!hasil.success) return galatValidasi(hasil.error); // 422: gagal validasi Zod
 
   try {
-    const credential = await prisma.vaultCredential.create({
-      data: hasil.data,
-    });
+    const credential = await buatCredentialMilik(p, hasil.data);
 
     revalidateTag("vault-catalog", "max");
 

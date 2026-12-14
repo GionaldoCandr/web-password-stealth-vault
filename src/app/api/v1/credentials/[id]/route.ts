@@ -1,9 +1,15 @@
 import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import {
+  detailCredentialMilik,
+  hapusCredentialApiMilik,
+  ubahCredentialMilik,
+} from "@/lib/layanan/credential";
 import {
   bacaId,
   bacaJson,
+  belumMasuk,
   denganPenangananGalat,
   galatValidasi,
   problem,
@@ -18,30 +24,29 @@ const idTidakSah = () =>
 const tidakAda = (id: number) =>
   problem(404, "Not Found", { detail: `Kredensial ${id} tidak ditemukan.` });
 
-// P2025: rekaman yang akan diubah atau dihapus tidak ditemukan
-const rekamanTidakAda = (e: unknown) =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025";
-
-// P2002: pelanggaran constraint unik (@unique pada kolom service)
 const konflikUnik = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
 // GET /api/v1/credentials/{id}
 export const GET = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
+    const p = await ambilSesi();
+    if (!p) return belumMasuk();
+
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
-    const credential = await prisma.vaultCredential.findUnique({
-      where: { id },
-    });
+    const credential = await detailCredentialMilik(p, id);
     return credential ? Response.json(credential) : tidakAda(id);
   }
 );
 
-// PATCH /api/v1/credentials/{id}: ubah sebagian field
+// PATCH /api/v1/credentials/{id}: ubah sebagian field (wajib pemilik atau ADMIN)
 export const PATCH = denganPenangananGalat(
   async (request: Request, { params }: Ctx) => {
+    const p = await ambilSesi();
+    if (!p) return belumMasuk();
+
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
@@ -52,14 +57,12 @@ export const PATCH = denganPenangananGalat(
     if (!hasil.success) return galatValidasi(hasil.error);
 
     try {
-      const credential = await prisma.vaultCredential.update({
-        where: { id },
-        data: hasil.data,
-      });
+      const credential = await ubahCredentialMilik(p, id, hasil.data);
+      if (!credential) return tidakAda(id);
+
       revalidateTag("vault-catalog", "max");
       return Response.json(credential);
     } catch (e) {
-      if (rekamanTidakAda(e)) return tidakAda(id);
       if (konflikUnik(e)) {
         return problem(409, "Conflict", {
           detail: "Nama layanan (service) sudah digunakan oleh kredensial lain.",
@@ -73,26 +76,21 @@ export const PATCH = denganPenangananGalat(
   }
 );
 
-// DELETE /api/v1/credentials/{id}
+// DELETE /api/v1/credentials/{id}: hapus hanya jika milik sendiri (atau ADMIN) dan tanpa AuditLog
 export const DELETE = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
+    const p = await ambilSesi();
+    if (!p) return belumMasuk();
+
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
-    const jumlahAudit = await prisma.auditLog.count({
-      where: { credentialId: id },
-    });
-    if (jumlahAudit > 0) {
+    const hasil = await hapusCredentialApiMilik(p, id);
+    if (hasil === "not_found") return tidakAda(id);
+    if (hasil === "conflict") {
       return problem(409, "Conflict", {
-        detail: `Kredensial ${id} masih memiliki ${jumlahAudit} log audit terkait.`,
+        detail: `Kredensial ${id} masih memiliki log audit terkait.`,
       });
-    }
-
-    try {
-      await prisma.vaultCredential.delete({ where: { id } });
-    } catch (e) {
-      if (rekamanTidakAda(e)) return tidakAda(id);
-      throw e;
     }
 
     revalidateTag("vault-catalog", "max");

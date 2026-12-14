@@ -2,24 +2,21 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { sesiWajib } from "@/lib/dal";
+import { detailCredentialLengkapMilik } from "@/lib/layanan/credential";
+import { TombolKeluar } from "@/components/TombolKeluar";
 import { FormEditCredential } from "./FormEditCredential";
 import { FormTambahAudit } from "./FormTambahAudit";
-import { hapusCredential, hapusAuditLog } from "../actions";
+import { FormHapusCredential } from "../FormHapusCredential";
+import { hapusAuditLog } from "../actions";
 import {
   ArrowLeft,
   KeyRound,
-  Shield,
   Activity,
   Trash2,
-  Calendar,
-  Layers,
   AlertOctagon,
   Laptop,
-  Star,
   CheckCircle2,
-  Lock,
-  Globe
 } from "lucide-react";
 
 interface PageProps {
@@ -28,27 +25,20 @@ interface PageProps {
 
 async function DetailCredentialContent({ params }: PageProps) {
   await connection();
+  const p = await sesiWajib();
   const { id } = await params;
   const numId = parseInt(id, 10);
 
-  if (isNaN(numId)) {
+  if (isNaN(numId) || !/^\d+$/.test(id)) {
     notFound();
   }
 
-  const credential = await prisma.vaultCredential.findUnique({
-    where: { id: numId },
-    include: {
-      auditLogs: {
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
+  // Filter kepemilikan: bila bukan milik pengguna (kecuali ADMIN), dikembalikan null -> 404
+  const credential = await detailCredentialLengkapMilik(p, numId);
 
   if (!credential) {
     notFound();
   }
-
-  const deleteParentAction = hapusCredential.bind(null, credential.id);
 
   const getCategoryBadge = (category: string) => {
     switch (category) {
@@ -70,7 +60,7 @@ async function DetailCredentialContent({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-[#0c1427] text-slate-100 flex flex-col font-sans">
       {/* Top Header Bar */}
-      <header className="border-b border-slate-700/60 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      <header className="border-b border-slate-700/60 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/vault"
@@ -101,7 +91,8 @@ async function DetailCredentialContent({ params }: PageProps) {
                 )}
               </h1>
               <p className="text-[10px] text-slate-400">
-                ID Kredensial: #{credential.id} · Dibuat: {credential.createdAt.toLocaleString("id-ID")}
+                ID Kredensial: #{credential.id} · Pemilik: {credential.pemilikId ?? "Legacy (ADMIN)"} · Dibuat:{" "}
+                {credential.createdAt.toLocaleString("id-ID")}
               </p>
             </div>
           </div>
@@ -112,6 +103,7 @@ async function DetailCredentialContent({ params }: PageProps) {
             <Activity className="w-3.5 h-3.5 text-blue-400" />
             <span>{credential.auditLogs.length} Entri Log Audit</span>
           </div>
+          <TombolKeluar />
         </div>
       </header>
 
@@ -120,7 +112,6 @@ async function DetailCredentialContent({ params }: PageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Kolom Kiri: Form Ubah Kredensial + Danger Zone (7 Kolom) */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Form Edit */}
             <FormEditCredential credential={credential} />
 
             {/* Danger Zone: Hapus Kredensial Transaksional */}
@@ -132,31 +123,21 @@ async function DetailCredentialContent({ params }: PageProps) {
                 <div>
                   <h3 className="text-sm font-bold text-red-200">Zona Bahaya: Hapus Kredensial</h3>
                   <p className="text-[11px] text-red-400/80">
-                    Operasi ini bersifat permanen dan tidak dapat dibatalkan.
+                    Operasi ini bersifat permanen dan diverifikasi kepemilikannya di server.
                   </p>
                 </div>
               </div>
               <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                Menghapus kredensial ini akan mengeksekusi <code className="text-red-300 font-mono">prisma.$transaction</code> untuk menghapus seluruh ({credential.auditLogs.length}) catatan log audit terkait terlebih dahulu guna mematuhi konstrain integritas referensial basis data (<code className="text-red-300 font-mono">onDelete: Restrict</code>).
+                Menghapus kredensial ini mengeksekusi <code className="text-red-300 font-mono">prisma.$transaction</code> terhadap seluruh ({credential.auditLogs.length}) catatan log audit terkait sebelum menghapus entri induk (<code className="text-red-300 font-mono">onDelete: Restrict</code>).
               </p>
-              <form action={deleteParentAction}>
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 bg-red-600/80 hover:bg-red-600 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 cursor-pointer shadow-lg shadow-red-950/60"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Hapus Kredensial &amp; Seluruh Log Terkait</span>
-                </button>
-              </form>
+              <FormHapusCredential id={credential.id} variant="danger" redirectTo="/vault" />
             </div>
           </div>
 
           {/* Kolom Kanan: Log Audit Relasional 1:N (5 Kolom) */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Form Tambah Audit */}
             <FormTambahAudit credentialId={credential.id} />
 
-            {/* Daftar Log Audit */}
             <div className="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-6 shadow-xl backdrop-blur-md">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/60">
                 <div className="flex items-center gap-2">
@@ -201,7 +182,6 @@ async function DetailCredentialContent({ params }: PageProps) {
                             <span className="text-[10px] font-mono px-1.5 py-0.5 bg-amber-500/10 text-amber-300 border border-amber-500/20 rounded">
                               {"⭐".repeat(log.securityRate)} {log.securityRate}/5
                             </span>
-                            {/* Tombol Hapus Log Anak */}
                             <form action={deleteAuditAction}>
                               <button
                                 type="submit"

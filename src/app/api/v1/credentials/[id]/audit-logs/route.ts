@@ -1,9 +1,17 @@
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
+import {
+  buatAuditLogMilik,
+  daftarAuditLogMilik,
+  detailCredentialMilik,
+} from "@/lib/layanan/credential";
 import {
   bacaId,
   bacaJson,
+  belumMasuk,
   denganPenangananGalat,
+  ditolak,
   galatValidasi,
   problem,
 } from "@/lib/api/problem";
@@ -17,33 +25,33 @@ const idTidakSah = () =>
 const tidakAda = (id: number) =>
   problem(404, "Not Found", { detail: `Kredensial ${id} tidak ditemukan.` });
 
-// GET /api/v1/credentials/{id}/audit-logs: resource bersarang dari relasi 1:N VaultCredential -> AuditLog
+// GET /api/v1/credentials/{id}/audit-logs: daftar log audit kredensial milik sesi
 export const GET = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
+    const p = await ambilSesi();
+    if (!p) return belumMasuk();
+
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
-    const credential = await prisma.vaultCredential.findUnique({
-      where: { id },
-      select: { auditLogs: { orderBy: { id: "desc" } } },
-    });
+    const logs = await daftarAuditLogMilik(p, id);
+    if (!logs) return tidakAda(id);
 
-    if (!credential) return tidakAda(id);
-
-    return Response.json({ data: credential.auditLogs });
+    return Response.json({ data: logs });
   }
 );
 
-// POST /api/v1/credentials/{id}/audit-logs: catat entri log audit perangkat baru pada kredensial tertentu
+// POST /api/v1/credentials/{id}/audit-logs: catat entri audit pada kredensial milik sesi
 export const POST = denganPenangananGalat(
   async (request: Request, { params }: Ctx) => {
+    const p = await ambilSesi();
+    if (!p) return belumMasuk();
+    if (!boleh(p, "audit-log:buat-milik")) return ditolak();
+
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
-    const indukAda = await prisma.vaultCredential.findUnique({
-      where: { id },
-      select: { id: true },
-    });
+    const indukAda = await detailCredentialMilik(p, id);
     if (!indukAda) return tidakAda(id);
 
     const body = await bacaJson(request);
@@ -53,12 +61,8 @@ export const POST = denganPenangananGalat(
     if (!hasil.success) return galatValidasi(hasil.error);
 
     try {
-      const auditLog = await prisma.auditLog.create({
-        data: {
-          credentialId: id,
-          ...hasil.data,
-        },
-      });
+      const auditLog = await buatAuditLogMilik(p, id, hasil.data);
+      if (!auditLog) return tidakAda(id);
 
       return Response.json(auditLog, {
         status: 201,

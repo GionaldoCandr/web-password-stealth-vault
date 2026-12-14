@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
   updateTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
+import { ambilSesi } from "@/lib/dal";
 import { DELETE, GET, PATCH } from "@/app/api/v1/credentials/[id]/route";
 import { prisma } from "@/lib/prisma";
+import { A, bersihkanDataUji } from "../data-uji";
 
 const buatReq = (id: string, init?: RequestInit) =>
   new Request(`http://localhost/api/v1/credentials/${id}`, init);
@@ -26,8 +32,8 @@ let idBebas = "";
 let idBerelasi = "";
 
 beforeEach(async () => {
-  await prisma.auditLog.deleteMany();
-  await prisma.vaultCredential.deleteMany();
+  vi.mocked(ambilSesi).mockResolvedValue(A);
+  await bersihkanDataUji();
 
   const tanpaAudit = await prisma.vaultCredential.create({
     data: {
@@ -36,6 +42,7 @@ beforeEach(async () => {
       username: "ops-clean",
       encryptedSecret: "U2FsdGVkX19CleanItemCipher01=",
       isActive: true,
+      pemilikId: A.id,
     },
   });
   idBebas = String(tanpaAudit.id);
@@ -47,6 +54,7 @@ beforeEach(async () => {
       username: "ops-treasury",
       encryptedSecret: "U2FsdGVkX19ProtectedCipher02=",
       isActive: true,
+      pemilikId: A.id,
       auditLogs: {
         create: {
           deviceId: "PC-TEST-LOCK-01",

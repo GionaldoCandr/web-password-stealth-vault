@@ -37,11 +37,13 @@ Aplikasi ini dikembangkan untuk memenuhi capaian pembelajaran terintegrasi:
 ---
 
 ## 🛠️ Arsitektur Teknologi & Prasyarat
-- **Node.js**: `v20.x` atau lebih baru
-- **Framework**: Next.js 16.4.2 (App Router, Server Actions, React 19)
+- **Node.js**: `v24 LTS` (`v24.15.0`)
+- **Framework**: Next.js `16.4.6` (App Router, Cache Components, Proxy, Server Actions, Route Handlers, React 19)
 - **Database**: PostgreSQL 18 (Port 5432)
 - **ORM & Driver**: Prisma ORM 7.10.1 dengan `@prisma/adapter-pg`
+- **Autentikasi & RBAC**: `better-auth@1.7.30` (Email + Password, hash `scrypt`, sesi PostgreSQL 7 hari, cookie `httpOnly`, RBAC `lib/otorisasi.ts`, DAL `lib/dal.ts`)
 - **Validasi**: Zod 4.6.7
+- **Pengujian Otomatis**: Vitest `5.1.2` (`produk_test`)
 - **Gaya & UI**: Tailwind CSS v4, Lucide React Icons
 
 ---
@@ -91,9 +93,12 @@ Buat berkas `.env` dari salinan `.env.example`:
 ```bash
 cp .env.example .env
 ```
-Isi variabel koneksi PostgreSQL lokal:
+Isi variabel lingkungan lokal pada `.env` (salin dari `.env.example`, **jangan commit rahasia**):
 ```env
 DATABASE_URL="postgresql://praktikum:lokal-saja-123@localhost:5432/produk?schema=public"
+BETTER_AUTH_SECRET="tempel-minimal-32-karakter-acak-base64"
+BETTER_AUTH_URL="http://localhost:3000"
+SECURITY_ADVISORY_API_URL="https://api.github.com/advisories"
 ```
 
 ### 2. Instalasi Dependensi

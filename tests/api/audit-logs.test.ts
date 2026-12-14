@@ -1,6 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
+
+import { ambilSesi } from "@/lib/dal";
 import { GET, POST } from "@/app/api/v1/credentials/[id]/audit-logs/route";
 import { prisma } from "@/lib/prisma";
+import { A, bersihkanDataUji } from "../data-uji";
 
 const buatReq = (id: string, init?: RequestInit) =>
   new Request(`http://localhost/api/v1/credentials/${id}/audit-logs`, init);
@@ -20,8 +28,8 @@ const postJson = (id: string, payload: unknown) =>
 let parentId = "";
 
 beforeEach(async () => {
-  await prisma.auditLog.deleteMany();
-  await prisma.vaultCredential.deleteMany();
+  vi.mocked(ambilSesi).mockResolvedValue(A);
+  await bersihkanDataUji();
 
   const parent = await prisma.vaultCredential.create({
     data: {
@@ -30,6 +38,7 @@ beforeEach(async () => {
       username: "cloud-test",
       encryptedSecret: "U2FsdGVkX19AuditParentCipher=",
       isActive: true,
+      pemilikId: A.id,
       auditLogs: {
         create: {
           deviceId: "PC-TEST-01",
