@@ -121,7 +121,7 @@ export const skemaCredentialUbah = skemaCredentialDasar
 
 export type MasukanCredentialUbah = z.infer<typeof skemaCredentialUbah>;
 
-// Parameter kueri GET /api/v1/credentials?halaman=1&batas=10&kategori=work
+// Parameter kueri GET /api/v1/credentials?halaman=1&batas=10&kategori=work&q=vault
 export const skemaKueriCredential = z.object({
   halaman: z.coerce
     .number({ error: "Parameter halaman harus berupa angka" })
@@ -138,6 +138,11 @@ export const skemaKueriCredential = z.object({
     .enum(KATEGORI_VAULT, {
       error: "Kategori tidak dikenal (pilih: campus, finance, work, social)",
     })
+    .optional(),
+  q: z
+    .string()
+    .trim()
+    .max(50, "Kata kunci pencarian maksimal 50 karakter")
     .optional(),
 });
 

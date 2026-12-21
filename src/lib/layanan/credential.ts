@@ -31,10 +31,19 @@ export function daftarCredentialVault(p: Pengguna) {
 
 export async function daftarCredentialPaginasi(
   p: Pengguna,
-  { halaman, batas, kategori }: KueriCredential
+  { halaman, batas, kategori, q }: KueriCredential
 ) {
   const scope = cakupanCredential(p);
-  const where = kategori ? { category: kategori, ...scope } : scope;
+  const where = {
+    ...scope,
+    ...(kategori ? { category: kategori } : {}),
+    ...(q
+      ? {
+          isActive: true,
+          service: { contains: q, mode: "insensitive" as const },
+        }
+      : {}),
+  };
 
   const [data, total] = await prisma.$transaction([
     prisma.vaultCredential.findMany({

@@ -114,6 +114,21 @@ async function DetailCredentialContent({ params }: PageProps) {
           <div className="lg:col-span-7 space-y-6">
             <FormEditCredential credential={credential} />
 
+            {/* Pratinjau Catatan Aman (JSX auto-escaping + CSS whitespace-pre-line) */}
+            {credential.notes && (
+              <section
+                aria-labelledby="pratinjau-catatan-judul"
+                className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-5 space-y-2"
+              >
+                <h3 id="pratinjau-catatan-judul" className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  Catatan Kredensial Tersimpan
+                </h3>
+                <p className="text-xs text-slate-300 whitespace-pre-line break-words bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                  {credential.notes}
+                </p>
+              </section>
+            )}
+
             {/* Danger Zone: Hapus Kredensial Transaksional */}
             <div className="bg-red-950/20 border border-red-900/40 rounded-2xl p-6 shadow-xl">
               <div className="flex items-center gap-3 mb-3">

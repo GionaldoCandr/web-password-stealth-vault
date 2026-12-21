@@ -6,6 +6,7 @@ import {
   hapusCredentialApiMilik,
   ubahCredentialMilik,
 } from "@/lib/layanan/credential";
+import { catatKejadian } from "@/lib/log-keamanan";
 import {
   bacaId,
   bacaJson,
@@ -31,13 +32,25 @@ const konflikUnik = (e: unknown) =>
 export const GET = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
     const p = await ambilSesi();
-    if (!p) return belumMasuk();
+    if (!p) {
+      catatKejadian("akses_ditolak", { rute: "GET /api/v1/credentials/[id]", status: 401 });
+      return belumMasuk();
+    }
 
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
     const credential = await detailCredentialMilik(p, id);
-    return credential ? Response.json(credential) : tidakAda(id);
+    if (!credential) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        credentialId: id,
+        rute: "GET /api/v1/credentials/[id]",
+        status: 404,
+      });
+      return tidakAda(id);
+    }
+    return Response.json(credential);
   }
 );
 
@@ -45,7 +58,10 @@ export const GET = denganPenangananGalat(
 export const PATCH = denganPenangananGalat(
   async (request: Request, { params }: Ctx) => {
     const p = await ambilSesi();
-    if (!p) return belumMasuk();
+    if (!p) {
+      catatKejadian("akses_ditolak", { rute: "PATCH /api/v1/credentials/[id]", status: 401 });
+      return belumMasuk();
+    }
 
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
@@ -58,7 +74,15 @@ export const PATCH = denganPenangananGalat(
 
     try {
       const credential = await ubahCredentialMilik(p, id, hasil.data);
-      if (!credential) return tidakAda(id);
+      if (!credential) {
+        catatKejadian("akses_ditolak", {
+          userId: p.id,
+          credentialId: id,
+          rute: "PATCH /api/v1/credentials/[id]",
+          status: 404,
+        });
+        return tidakAda(id);
+      }
 
       revalidateTag("vault-catalog", "max");
       return Response.json(credential);
@@ -80,13 +104,24 @@ export const PATCH = denganPenangananGalat(
 export const DELETE = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
     const p = await ambilSesi();
-    if (!p) return belumMasuk();
+    if (!p) {
+      catatKejadian("akses_ditolak", { rute: "DELETE /api/v1/credentials/[id]", status: 401 });
+      return belumMasuk();
+    }
 
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
     const hasil = await hapusCredentialApiMilik(p, id);
-    if (hasil === "not_found") return tidakAda(id);
+    if (hasil === "not_found") {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        credentialId: id,
+        rute: "DELETE /api/v1/credentials/[id]",
+        status: 404,
+      });
+      return tidakAda(id);
+    }
     if (hasil === "conflict") {
       return problem(409, "Conflict", {
         detail: `Kredensial ${id} masih memiliki log audit terkait.`,

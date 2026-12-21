@@ -1,0 +1,7 @@
+# Pencarian normal: q="lab-ani-aktif"
+HTTP/1.1 200 OK
+{"data":[{"id":22,"service":"lab-ani-aktif.contoh.test","category":"work","username":"ani-operator","encryptedSecret":"U2FsdGVkX19LabAniAktifCipher01=","isActive":true,"notes":"Catatan terverifikasi aman milik Ani.","createdAt":"2026-12-21T12:57:36.098Z","pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"}],"meta":{"halaman":1,"batas":10,"total":1}}
+
+# Payload SQL Injection: q="%' OR 1=1 -- " (dicari sebagai teks literal)
+HTTP/1.1 200 OK
+{"data":[],"meta":{"halaman":1,"batas":10,"total":0}}

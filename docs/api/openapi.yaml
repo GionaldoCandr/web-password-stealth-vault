@@ -52,6 +52,12 @@ paths:
           description: Filter opsional berdasarkan kategori brankas.
           schema:
             $ref: "#/components/schemas/KategoriVault"
+        - name: q
+          in: query
+          description: Kata kunci pencarian opsional pada nama layanan aktif (terparameter aman, maksimal 50 karakter).
+          schema:
+            type: string
+            maxLength: 50
       responses:
         "200":
           description: Satu halaman daftar kredensial beserta metadata paginasi

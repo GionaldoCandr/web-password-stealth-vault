@@ -6,6 +6,7 @@ import {
   daftarAuditLogMilik,
   detailCredentialMilik,
 } from "@/lib/layanan/credential";
+import { catatKejadian } from "@/lib/log-keamanan";
 import {
   bacaId,
   bacaJson,
@@ -29,13 +30,24 @@ const tidakAda = (id: number) =>
 export const GET = denganPenangananGalat(
   async (_request: Request, { params }: Ctx) => {
     const p = await ambilSesi();
-    if (!p) return belumMasuk();
+    if (!p) {
+      catatKejadian("akses_ditolak", { rute: "GET /api/v1/credentials/[id]/audit-logs", status: 401 });
+      return belumMasuk();
+    }
 
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
     const logs = await daftarAuditLogMilik(p, id);
-    if (!logs) return tidakAda(id);
+    if (!logs) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        credentialId: id,
+        rute: "GET /api/v1/credentials/[id]/audit-logs",
+        status: 404,
+      });
+      return tidakAda(id);
+    }
 
     return Response.json({ data: logs });
   }
@@ -45,14 +57,32 @@ export const GET = denganPenangananGalat(
 export const POST = denganPenangananGalat(
   async (request: Request, { params }: Ctx) => {
     const p = await ambilSesi();
-    if (!p) return belumMasuk();
-    if (!boleh(p, "audit-log:buat-milik")) return ditolak();
+    if (!p) {
+      catatKejadian("akses_ditolak", { rute: "POST /api/v1/credentials/[id]/audit-logs", status: 401 });
+      return belumMasuk();
+    }
+    if (!boleh(p, "audit-log:buat-milik")) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        rute: "POST /api/v1/credentials/[id]/audit-logs",
+        status: 403,
+      });
+      return ditolak();
+    }
 
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
     const indukAda = await detailCredentialMilik(p, id);
-    if (!indukAda) return tidakAda(id);
+    if (!indukAda) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        credentialId: id,
+        rute: "POST /api/v1/credentials/[id]/audit-logs",
+        status: 404,
+      });
+      return tidakAda(id);
+    }
 
     const body = await bacaJson(request);
     if (!body.ok) return body.res;

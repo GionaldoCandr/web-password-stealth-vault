@@ -1,0 +1,13 @@
+# 1) Budi mencoba PATCH kredensial #22 milik Ani -> wajib 404 Not Found
+$ curl.exe -i -b .lab/budi.txt -X PATCH -H "Content-Type: application/json" -d '{"notes":"Percobaan IDOR Budi setelah mitigasi"}' http://localhost:3000/api/v1/credentials/22
+HTTP/1.1 404 Not Found
+content-type: application/problem+json
+
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Kredensial 22 tidak ditemukan."}
+
+# 2) Pemilik sah (Ani) melakukan PATCH ke #22 -> tetap 200 OK
+$ curl.exe -i -b .lab/ani.txt -X PATCH -H "Content-Type: application/json" -d '{"notes":"Catatan terverifikasi aman milik Ani."}' http://localhost:3000/api/v1/credentials/22
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"id":22,"service":"lab-ani-aktif.contoh.test","category":"work","username":"ani-operator","encryptedSecret":"U2FsdGVkX19LabAniAktifCipher01=","isActive":true,"notes":"Catatan terverifikasi aman milik Ani.","createdAt":"2026-12-21T12:57:36.098Z","pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"}

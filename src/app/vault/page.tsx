@@ -184,7 +184,7 @@ async function VaultCredentialsContent() {
                       </div>
 
                       {cred.notes && (
-                        <p className="text-[11px] text-slate-400 italic">
+                        <p className="text-[11px] text-slate-400 italic whitespace-pre-line">
                           Catatan: {cred.notes}
                         </p>
                       )}

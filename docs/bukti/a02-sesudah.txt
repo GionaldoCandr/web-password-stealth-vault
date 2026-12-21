@@ -1,0 +1,21 @@
+$ node scripts/cek-header.mjs
+OK   content-security-policy
+OK   x-content-type-options
+OK   referrer-policy
+OK   permissions-policy
+exit code: 0
+
+$ curl.exe -I http://localhost:3000/
+HTTP/1.1 200 OK
+cache-control: no-store
+connection: keep-alive
+content-encoding: gzip
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/html; charset=utf-8
+date: Mon, 21 Dec 2026 13:33:25 GMT
+keep-alive: timeout=5
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+transfer-encoding: chunked
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+x-content-type-options: nosniff

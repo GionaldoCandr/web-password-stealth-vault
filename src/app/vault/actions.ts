@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh } from "@/lib/otorisasi";
 import {
   buatAuditLogMilik,
@@ -31,9 +32,15 @@ export async function tambahCredential(
 ): Promise<StatusAksi> {
   const p = await ambilSesi();
   if (!p) {
+    catatKejadian("akses_ditolak", { rute: "ACTION tambahCredential", status: 401 });
     return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
   }
   if (!boleh(p, "credential:buat")) {
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      rute: "ACTION tambahCredential",
+      status: 403,
+    });
     return { sukses: false, pesan: "Akses ditolak." };
   }
 
@@ -92,6 +99,7 @@ export async function ubahCredential(
 ): Promise<StatusAksi> {
   const p = await ambilSesi();
   if (!p) {
+    catatKejadian("akses_ditolak", { rute: "ACTION ubahCredential", status: 401 });
     return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
   }
 
@@ -121,6 +129,12 @@ export async function ubahCredential(
   try {
     const diperbarui = await ubahCredentialMilik(p, validId.data, validasi.data);
     if (!diperbarui) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        credentialId: validId.data,
+        rute: "ACTION ubahCredential",
+        status: 404,
+      });
       return {
         sukses: false,
         pesan: "Kredensial tidak ditemukan.",
@@ -158,6 +172,7 @@ export async function hapusCredential(
 ): Promise<StatusAksi> {
   const p = await ambilSesi();
   if (!p) {
+    catatKejadian("akses_ditolak", { rute: "ACTION hapusCredential", status: 401 });
     return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
   }
 
@@ -168,6 +183,12 @@ export async function hapusCredential(
 
   const terhapus = await hapusCredentialTransaksionalMilik(p, validId.data);
   if (!terhapus) {
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      credentialId: validId.data,
+      rute: "ACTION hapusCredential",
+      status: 404,
+    });
     return { sukses: false, pesan: "Kredensial tidak ditemukan." };
   }
 
@@ -221,6 +242,12 @@ export async function tambahAuditLog(
 
   const induk = await detailCredentialMilik(p, validId.data);
   if (!induk) {
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      credentialId: validId.data,
+      rute: "ACTION tambahAuditLog",
+      status: 404,
+    });
     return {
       sukses: false,
       pesan: "Kredensial induk tidak ditemukan.",

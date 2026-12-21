@@ -1,0 +1,11 @@
+# Bukti Sesudah A07: 8 percobaan login gagal beruntun (customRules /sign-in/email: max 5 / 60s)
+401
+401
+401
+401
+401
+429
+429
+429
+
+# Header retry pada respons 429: x-retry-after: 60

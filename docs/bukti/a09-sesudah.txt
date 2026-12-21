@@ -1,0 +1,9 @@
+# Bukti Sesudah A09: Baris log JSON terstruktur (login_gagal & akses_ditolak, tanpa kata sandi/cookie)
+{"waktu":"2026-12-21T13:09:36.041Z","jenis":"akses_ditolak","userId":"8aDjyxgG49uj19FaP0DChBOs06aHhUR2","credentialId":22,"rute":"PATCH /api/v1/credentials/[id]","status":404}
+{"waktu":"2026-12-21T13:09:37.230Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:38.098Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:44.898Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:45.067Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:45.271Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:45.469Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-21T13:09:45.642Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}

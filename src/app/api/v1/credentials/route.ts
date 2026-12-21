@@ -8,6 +8,7 @@ import {
   buatCredentialMilik,
   daftarCredentialPaginasi,
 } from "@/lib/layanan/credential";
+import { catatKejadian } from "@/lib/log-keamanan";
 import {
   bacaJson,
   belumMasuk,
@@ -18,10 +19,13 @@ import {
 } from "@/lib/api/problem";
 import { skemaCredentialBaru, skemaKueriCredential } from "@/lib/skema";
 
-// GET /api/v1/credentials?halaman=1&batas=10&kategori=work
+// GET /api/v1/credentials?halaman=1&batas=10&kategori=work&q=vault
 export const GET = denganPenangananGalat(async (request: NextRequest) => {
   const p = await ambilSesi();
-  if (!p) return belumMasuk();
+  if (!p) {
+    catatKejadian("akses_ditolak", { rute: "GET /api/v1/credentials", status: 401 });
+    return belumMasuk();
+  }
 
   const kueri = skemaKueriCredential.safeParse(
     Object.fromEntries(request.nextUrl.searchParams)
@@ -45,8 +49,18 @@ export const GET = denganPenangananGalat(async (request: NextRequest) => {
 // POST /api/v1/credentials
 export const POST = denganPenangananGalat(async (request: Request) => {
   const p = await ambilSesi();
-  if (!p) return belumMasuk();
-  if (!boleh(p, "credential:buat")) return ditolak();
+  if (!p) {
+    catatKejadian("akses_ditolak", { rute: "POST /api/v1/credentials", status: 401 });
+    return belumMasuk();
+  }
+  if (!boleh(p, "credential:buat")) {
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      rute: "POST /api/v1/credentials",
+      status: 403,
+    });
+    return ditolak();
+  }
 
   const body = await bacaJson(request);
   if (!body.ok) return body.res; // 400: body bukan JSON valid

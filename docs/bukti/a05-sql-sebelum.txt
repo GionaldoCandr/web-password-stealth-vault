@@ -1,0 +1,7 @@
+# Pencarian normal: q="lab-ani-aktif"
+HTTP/1.1 200 OK
+{"data":[{"id":22,"service":"lab-ani-aktif.contoh.test","category":"work","isActive":true,"pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"}],"meta":{"mode":"lab-rentan"}}
+
+# Payload SQL Injection: q="%' OR 1=1 -- "
+HTTP/1.1 200 OK
+{"data":[{"id":13,"service":"portal.cyber-academy.edu","category":"campus","isActive":true,"pemilikId":null},{"id":14,"service":"ebanking.ap-secure.net","category":"finance","isActive":true,"pemilikId":null},{"id":15,"service":"gitlab.stealth-defense.internal","category":"work","isActive":true,"pemilikId":null},{"id":16,"service":"matrix-chat.global-defense.org","category":"social","isActive":true,"pemilikId":null},{"id":17,"service":"aws.cloud-defense.io","category":"work","isActive":true,"pemilikId":null},{"id":18,"service":"lms.cyber-institute.org","category":"campus","isActive":true,"pemilikId":null},{"id":23,"service":"lab-ani-arsip.contoh.test","category":"finance","isActive":false,"pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"},{"id":22,"service":"lab-ani-aktif.contoh.test","category":"work","isActive":true,"pemilikId":"nRlSn5B1xlYYE2UAmRGoOzE2jU8AwwcW"}],"meta":{"mode":"lab-rentan"}}
