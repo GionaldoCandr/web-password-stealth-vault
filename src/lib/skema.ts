@@ -62,7 +62,8 @@ export type MasukanCredential = z.infer<typeof skemaCredential>;
 export const KATEGORI_VAULT = ["campus", "finance", "work", "social"] as const;
 
 // Aturan field bersama antara Formulir Server Actions (Modul 6) & REST API (Modul 8)
-export const skemaCredentialDasar = z.object({
+// Memakai z.strictObject agar field asing (mis. injeksi pemilikId / mass assignment) ditolak
+export const skemaCredentialDasar = z.strictObject({
   service: z
     .string()
     .trim()
