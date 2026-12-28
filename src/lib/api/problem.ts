@@ -93,7 +93,8 @@ export function denganPenangananGalat<
         error &&
         typeof error === "object" &&
         "digest" in error &&
-        (error as { digest?: unknown }).digest === "HANGING_PROMISE_REJECTION"
+        ((error as { digest?: unknown }).digest === "HANGING_PROMISE_REJECTION" ||
+          (error as { digest?: unknown }).digest === "NEXT_PRERENDER_INTERRUPTED")
       ) {
         throw error;
       }

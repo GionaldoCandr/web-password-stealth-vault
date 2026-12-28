@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.lab
+.env
+.env.*
+!.env.example
+coverage
+docs
+tests
+secrets
+.local-secrets
+tsconfig.tsbuildinfo
+*.log

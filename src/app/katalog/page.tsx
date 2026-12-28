@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   ArrowLeft,
   Clock,
@@ -34,12 +35,88 @@ const kategoriBadge = (category: string) => {
   }
 };
 
-export default async function HalamanKatalog() {
+async function DaftarLayananCache() {
+  await connection();
   const { items, diambilPada } = await daftarLayananPublik();
   const pukul = new Date(diambilPada).toLocaleTimeString("id-ID", {
     timeZone: "Asia/Jakarta",
   });
 
+  return (
+    <>
+      <div className="flex justify-end">
+        <p className="inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-950/90 border border-cyan-500/30 text-cyan-300">
+          <Clock className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Data diambil pukul {pukul} WIB</span>
+        </p>
+      </div>
+
+      <section aria-labelledby="judul-katalog" className="space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 id="judul-katalog" className="text-sm font-bold text-white">
+            Daftar Layanan Terdaftar ({items.length})
+          </h2>
+          <span className="text-[11px] font-mono text-slate-400">
+            cacheLife(&quot;hours&quot;) · revalidateTag(&quot;vault-catalog&quot;, &quot;max&quot;)
+          </span>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-8 text-center text-sm text-slate-400">
+            Belum ada layanan publik terdaftar pada katalog.
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="rounded-2xl border border-slate-700/60 bg-slate-900/75 p-4 flex flex-col justify-between gap-3 hover:border-cyan-400/50 transition"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${kategoriBadge(
+                        item.category
+                      )}`}
+                    >
+                      {item.category}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      #{item.id}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-white truncate">
+                    {item.service}
+                  </h3>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
+                  {item.isActive ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Aktif
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-slate-400">
+                      <AlertCircle className="w-3.5 h-3.5" /> Nonaktif
+                    </span>
+                  )}
+                  <Link
+                    href={`/vault/${item.id}`}
+                    className="text-cyan-400 hover:text-cyan-300 font-semibold"
+                  >
+                    Inspeksi Privat &rarr;
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+export default function HalamanKatalog() {
   return (
     <div className="min-h-screen bg-[#0c1427] text-slate-100 flex flex-col font-sans">
       <header className="border-b border-slate-700/60 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -100,10 +177,6 @@ export default async function HalamanKatalog() {
               </p>
             </div>
           </div>
-          <p className="shrink-0 inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-950/90 border border-cyan-500/30 text-cyan-300">
-            <Clock className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Data diambil pukul {pukul} WIB</span>
-          </p>
         </div>
 
         {/* Bagian lambat (layanan eksternal live) ditempatkan dalam Suspense agar tidak memblokir katalog */}
@@ -120,67 +193,18 @@ export default async function HalamanKatalog() {
           <KartuAdvisory />
         </Suspense>
 
-        <section aria-labelledby="judul-katalog" className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h2 id="judul-katalog" className="text-sm font-bold text-white">
-              Daftar Layanan Terdaftar ({items.length})
-            </h2>
-            <span className="text-[11px] font-mono text-slate-400">
-              cacheLife(&quot;hours&quot;) · revalidateTag(&quot;vault-catalog&quot;, &quot;max&quot;)
-            </span>
-          </div>
-
-          {items.length === 0 ? (
-            <div className="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-8 text-center text-sm text-slate-400">
-              Belum ada layanan publik terdaftar pada katalog.
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-6 text-sm text-slate-400 animate-pulse"
+            >
+              Memuat katalog layanan publik bercache...
             </div>
-          ) : (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-2xl border border-slate-700/60 bg-slate-900/75 p-4 flex flex-col justify-between gap-3 hover:border-cyan-400/50 transition"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${kategoriBadge(
-                          item.category
-                        )}`}
-                      >
-                        {item.category}
-                      </span>
-                      <span className="text-[11px] font-mono text-slate-500">
-                        #{item.id}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-white truncate">
-                      {item.service}
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
-                    {item.isActive ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Aktif
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-slate-400">
-                        <AlertCircle className="w-3.5 h-3.5" /> Nonaktif
-                      </span>
-                    )}
-                    <Link
-                      href={`/vault/${item.id}`}
-                      className="text-cyan-400 hover:text-cyan-300 font-semibold"
-                    >
-                      Inspeksi Privat &rarr;
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          }
+        >
+          <DaftarLayananCache />
+        </Suspense>
       </main>
     </div>
   );

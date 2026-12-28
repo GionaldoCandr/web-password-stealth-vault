@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ArrowLeft, ShieldAlert, Users } from "lucide-react";
 import { sesiWajib } from "@/lib/dal";
+import { catatKejadian, ekstrakIp } from "@/lib/log-keamanan";
 import { boleh } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
 import { TombolKeluar } from "@/components/TombolKeluar";
@@ -12,6 +14,14 @@ async function AdminPenggunaContent() {
   const p = await sesiWajib();
 
   if (!boleh(p, "pengguna:lihat")) {
+    const ip = ekstrakIp(await headers());
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      rute: "/admin/pengguna",
+      route: "/admin/pengguna",
+      ip,
+      status: 403,
+    });
     return (
       <main className="min-h-[60vh] flex items-center justify-center p-4" role="alert">
         <div className="max-w-md w-full rounded-2xl border border-red-500/40 bg-slate-900/90 p-6 space-y-3 text-center">

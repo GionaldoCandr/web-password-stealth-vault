@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { catatKejadian, samarkanEmail } from "@/lib/log-keamanan";
+import { catatKejadian, ekstrakIp, hashIdentitas, samarkanEmail } from "@/lib/log-keamanan";
 import { prisma } from "@/lib/prisma";
 
 export const auth = betterAuth({
@@ -33,12 +33,28 @@ export const auth = betterAuth({
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/email") return;
+      const ip = ekstrakIp(ctx.headers ?? ctx.request?.headers);
+      const body = ctx.body as { email?: unknown } | undefined;
+      const email = String(body?.email ?? "");
       if (ctx.context.returned instanceof APIError) {
-        const body = ctx.body as { email?: unknown } | undefined;
-        const email = String(body?.email ?? "");
+        const status = ctx.context.returned.statusCode ?? 401;
         catatKejadian("login_gagal", {
+          account: hashIdentitas(email),
           email: samarkanEmail(email),
+          ip,
           rute: ctx.path,
+          status,
+          reason: status === 429 ? "rate_limited" : "invalid_credentials",
+        });
+        return;
+      }
+      if (ctx.context.newSession) {
+        catatKejadian("login_berhasil", {
+          userId: ctx.context.newSession.user.id,
+          account: hashIdentitas(ctx.context.newSession.user.email),
+          ip,
+          rute: ctx.path,
+          status: 200,
         });
       }
     }),
