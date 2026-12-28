@@ -14,6 +14,7 @@ import { useSandboxStore } from '@/stores/useSandboxStore';
 import { LAB_SCENARIOS } from '@/data/labScenarios';
 import { StickmanLabOperator } from '@/components/stickman/StickmanLabOperator';
 import { LabProtocolInspector } from '@/components/lab/LabProtocolInspector';
+import { LabKriptoHibridaPanel } from '@/components/lab/LabKriptoHibridaPanel';
 
 export const LabView: React.FC = () => {
   const {
@@ -281,6 +282,9 @@ export const LabView: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Laboratorium Kriptografi Tugas 3 (X25519 + Ed25519 + KEK-DEK) */}
+        <LabKriptoHibridaPanel />
 
         {/* Real Source Code IPC & Parsing Protocol Inspector */}
         <LabProtocolInspector />

@@ -197,3 +197,35 @@ export const skemaAuditLogBaru = skemaAuditLogDasar.extend({
 });
 
 export type MasukanAuditLogBaru = z.infer<typeof skemaAuditLogBaru>;
+
+// =========================================================================
+// 4. Skema Simulasi Kriptografi Kunci Publik & Siklus Kunci (Tugas 3 v0.3)
+// =========================================================================
+
+export const AKSI_KRIPTO_TUGAS3 = [
+  "alur-hibrida",
+  "rotasi-kek",
+  "siklus-registri",
+] as const;
+
+export const MUTASI_NEGATIF_KRIPTO = [
+  "none",
+  "tamper-byte",
+  "kunci-asing",
+  "aad-salah",
+  "epk-nol",
+] as const;
+
+export const skemaKriptoAlur = z.object({
+  aksi: z.enum(AKSI_KRIPTO_TUGAS3, {
+    error: "Aksi tidak dikenal (pilih: alur-hibrida, rotasi-kek, siklus-registri)",
+  }),
+  service: z.string().trim().min(3).max(80).default("portal-akademik.uji.local"),
+  username: z.string().trim().min(3).max(80).default("ani.uji@uji.local"),
+  secret: z.string().min(8).max(128).default("SandiSintetis#Tugas3"),
+  mutasiNegatif: z.enum(MUTASI_NEGATIF_KRIPTO).default("none"),
+  passwordLama: z.string().min(8).max(128).default("MasterLama!#2026"),
+  passwordBaru: z.string().min(8).max(128).default("MasterBaru!#2027"),
+});
+
+export type MasukanKriptoAlur = z.infer<typeof skemaKriptoAlur>;

@@ -245,13 +245,22 @@ export default function VaultPage() {
           </div>
         </div>
 
-        <Link
-          href="/katalog"
-          className="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition"
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Katalog &amp; Advisory</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/lab"
+            className="px-3 py-1.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Lab Kripto v0.3</span>
+          </Link>
+          <Link
+            href="/katalog"
+            className="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Katalog &amp; Advisory</span>
+          </Link>
+        </div>
       </header>
 
       {/* Main Content Area */}
