@@ -21,6 +21,7 @@
 | 9 | `audit-log:kelola-semua` | Mengakses atau memutasi `AuditLog` pada kredensial **milik pengguna lain** | `401` | `404` | `Ya` |
 | 10 | `pengguna:lihat` | `/admin/pengguna` & `GET /api/v1/pengguna` | `401` | `403` | `Ya` |
 | 11 | `pengguna:ubah-peran` | Pengubahan peran akun pengguna di server | `401` | `403` | `Ya` |
+| 12 | `kripto:simulasi` | `POST /api/v1/kripto/alur` (Hibrida & KEK-DEK `v0.3`) | `401` | `Ya` | `Ya` |
 
 ---
 
@@ -29,6 +30,21 @@
 2. **Data Access Layer (`src/lib/dal.ts`):** Memvalidasi sesi asli ke PostgreSQL melalui `auth.api.getSession({ headers: await headers() })`, memetakan peran tak dikenal secara aman ke `PENGGUNA`, dan mengarahkan halaman privat tanpa sesi via `sesiWajib()`.
 3. **Server Actions & Route Handlers:** Setiap pintu masuk memeriksa `ambilSesi()` (`401`), `boleh()` (`403`), skema Zod (`400`/`422`), dan filter kepemilikan `cakupanCredential(p)` (`404` untuk objek milik pengguna lain agar ID tidak terkonfirmasi).
 4. **Registrasi & Penyimpanan Sandi:** Kolom `role` pada `User` berstatus `input: false` di `src/lib/auth.ts`; kata sandi di-hash lambat dengan **`scrypt`**; pesan galat login dibuat netral (`"Email atau kata sandi salah."`).
+5. **Alasan Pemilihan `better-auth@1.7.30` (dibandingkan Auth.js v5):**
+   - Mendukung penuh adaptor **Prisma ORM 7 + PostgreSQL** untuk penyimpanan sesi *stateful* di database (memudahkan pencabutan sesi instan di server saat akun dibekukan atau terjadi insiden keamanan).
+   - Memiliki mekanisme bawaan **`additionalFields` dengan `role: { input: false }`** untuk memblokir privilege escalation saat pendaftaran serta **rate limiter internal** pada `/sign-in/email` (`5 req / 60s`), ditambah sinkronisasi cookie otomatis lewat plugin `nextCookies()` di Server Actions.
+
+---
+
+## 3. Matriks Hasil Pengujian Keamanan Otomatis (Vitest)
+
+| Skenario Uji Keamanan | Endpoint / Aksi yang Diuji | Hasil Diharapkan | Hasil Aktual | Status |
+| :--- | :--- | :---: | :---: | :---: |
+| Akses tanpa login (Tamu) ke endpoint brankas | `GET/POST /api/v1/credentials`, `PATCH/DELETE /api/v1/credentials/{id}`, `POST /api/v1/kripto/alur` | **`401 Unauthorized`** (`problem+json`) & data DB tetap utuh | `401`, DB tidak berubah | **LULUS** |
+| Akses peran salah (`PENGGUNA` ke rute admin) | `GET /api/v1/pengguna` | **`403 Forbidden`** + log `authz.denied` | `403`, log JSON tercatat | **LULUS** |
+| Akses lintas pemilik (*IDOR* Budi $\rightarrow$ kredensial Ani) | `GET/PATCH/DELETE /api/v1/credentials/{id}`, `GET/POST audit-logs` | **`404 Not Found`** (semantik tanpa membocorkan ID) | `404`, data Ani utuh | **LULUS** |
+| Bypass UI & `proxy.ts` memanggil Server Actions langsung | `tambahCredential`, `ubahCredential`, `hapusCredential`, `tambahAuditLog` | Menolak tamu (`auth`), menolak IDOR (`pemilikId`), mengabaikan injeksi `pemilikId` klien | Terpenuhi 100% (`tests/aksi/akses-vault-actions.test.ts`) | **LULUS** |
+| Uji regresi IDOR dengan prisma mock | `PATCH /api/v1/credentials/{id}` | `updateMany` tetap memfilter `pemilikId` | `3/3` lulus (`tests/api/credential-idor.test.ts`) | **LULUS** |
 
 ---
 

@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Stealth Password Vault API
-  version: 0.4.0
+  version: 0.3.0
   description: >
-    RESTful API untuk produk Stealth Password Vault (Manajemen Kredensial Terenkripsi
-    dan Jejak Audit Keamanan Perangkat). Seluruh endpoint privat dilindungi autentikasi
-    sesi Better Auth, RBAC, dan filter kepemilikan pemilikId. Seluruh respons galat mengikuti
-    standar Problem Details RFC 9457 (application/problem+json).
+    RESTful API untuk produk Stealth Password Vault (Manajemen Kredensial Terenkripsi,
+    Jejak Audit Keamanan Perangkat, Threat Advisory, & Kriptografi Hibrida v0.3).
+    Seluruh endpoint privat dilindungi autentikasi sesi Better Auth, RBAC, dan filter
+    kepemilikan pemilikId. Seluruh respons galat mengikuti standar Problem Details RFC 9457
+    (application/problem+json).
   license:
     name: MIT
     identifier: MIT
@@ -24,6 +25,8 @@ tags:
     description: Pemantauan peringatan kerentanan global dari layanan eksternal (GitHub Security Advisories)
   - name: Pengguna
     description: Pengelolaan akun pengguna (khusus peran ADMIN)
+  - name: Kriptografi
+    description: Simulasi alur enkripsi hibrida X25519+Ed25519+HKDF dan siklus kunci KEK-DEK (Integrasi Kriptografi v0.3)
 paths:
   /credentials:
     get:
@@ -289,6 +292,33 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /kripto/alur:
+    post:
+      tags: [Kriptografi]
+      summary: Menjalankan simulasi alur kriptografi v0.3 (Bagian A & B)
+      description: Mengeksekusi alur Sign-then-Encrypt X25519+Ed25519+HKDF+AES-256-GCM, rotasi KEK-DEK, atau audit pencabutan kompromi secara terautentikasi.
+      operationId: eksekusiAlurKripto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KriptoAlurMasukan"
+      responses:
+        "200":
+          description: Hasil eksekusi atau penolakan gagal tertutup kriptografi dikembalikan sebagai JSON terstruktur
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KriptoAlurRespons"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     cookieAuth:
@@ -543,6 +573,46 @@ components:
             type: array
             items:
               type: string
+    KriptoAlurMasukan:
+      type: object
+      required: [aksi]
+      properties:
+        aksi:
+          type: string
+          enum: [alur-hibrida, rotasi-kek, siklus-registri]
+        service:
+          type: string
+          minLength: 3
+          maxLength: 80
+        username:
+          type: string
+          minLength: 3
+          maxLength: 80
+        secret:
+          type: string
+          minLength: 8
+          maxLength: 128
+        mutasiNegatif:
+          type: string
+          enum: [none, tamper-byte, kunci-asing, aad-salah, epk-nol]
+        passwordLama:
+          type: string
+          minLength: 8
+          maxLength: 128
+        passwordBaru:
+          type: string
+          minLength: 8
+          maxLength: 128
+    KriptoAlurRespons:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: DITERIMA
+        alasan:
+          type: string
+      additionalProperties: true
   responses:
     Problem:
       description: Galat dalam format Problem Details (RFC 9457)
